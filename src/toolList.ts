@@ -119,7 +119,7 @@ export const STATIC_TOOLS = [
     name: 'get_report',
     title: 'Read a page report',
     description:
-      "Read a stored page report by report ID: the scores and the prioritized fix checklist, with a note on any fixes locked on the account's plan. Use it when you already have a report ID (from analyze_website, check_status or list_reports). It reads saved data and never rescans, so it shows the page as it was when scanned; call analyze_website to see changes. Returns an error if the ID is unknown or belongs to another account. Free: does not use a credit.",
+      "Read a stored page report by report ID: the scores and the prioritized fix checklist, with a note on any parts locked on the account's plan. Use it when you already have a report ID (from analyze_website, check_status or list_reports). It reads saved data and never rescans, so it shows the page as it was when scanned; call analyze_website to see changes. Returns an error if the ID is unknown or belongs to another account. Free: does not use a credit.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -363,7 +363,7 @@ export const STATIC_TOOLS = [
     name: 'verify_findings',
     title: 'Check whether fixes landed',
     description:
-      'Re-check findings after deploying a fix. Fetches the live page once per check, with no analysis and no credit, and answers verified, still_failing or unverifiable per finding. Use this instead of re-running analyze_website. Pass exactly one of report_id, domain_id or site_analysis_id, and optionally the finding ids to check. Included with Pro and Agency.',
+      'Re-check findings after deploying a fix. Fetches the live page once per check, with no analysis and no credit, and answers verified, still_failing or unverifiable per finding. Use this instead of re-running analyze_website. Pass exactly one of report_id, domain_id or site_analysis_id, and optionally the finding ids to check. Included with paid plans.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -475,7 +475,7 @@ export const STATIC_TOOLS = [
     name: 'get_artifact',
     title: 'Get a file to commit',
     description:
-      "Generate a file that fixes a deterministic finding: 'robots_txt' (unblocks AI crawlers while leaving other rules alone), 'llms_txt' (lists the site's real pages) or 'jsonld' (a script block for one page). Anything we did not measure comes back as TODO rather than a guess, so check needsHumanInput before committing. Pass exactly one of report_id or domain_id. Free: does not use a credit.",
+      "Generate a file that fixes a deterministic finding: 'robots_txt' (lets the AI search bots in and leaves other rules alone), 'llms_txt' (lists the site's real pages) or 'jsonld' (a script block for one page). Anything we did not measure comes back as TODO rather than a guess, so check needsHumanInput before committing. Pass exactly one of report_id or domain_id. Uses no credit. Included with paid plans.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -600,7 +600,7 @@ export const STATIC_TOOLS = [
     name: 'start_site_analysis',
     title: 'Scan a whole site',
     description:
-      'Start a site-wide analysis and let it pick its own pages: the homepage first, then the sections covering the most pages, since a template problem there repeats across the site. Spends one credit per page scanned, so it can cost a lot at once; the plan cap and the credits left both apply and the smaller wins. When connected through OAuth (for example from Claude), a run scans at most 25 pages unless you pass max_pages. Returns immediately. Over an API key it requires the Start site analyses (site:analyze) scope.',
+      'Start a site-wide analysis and let it pick its own pages: the homepage first, then the sections covering the most pages, since a template problem there repeats across the site. Uses no credits: each site gets one analysis a week, from the dashboard or from an agent, and the plan caps the pages of a run. Returns immediately. Over an API key it requires the Start site scans (site:analyze) scope.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -612,8 +612,8 @@ export const STATIC_TOOLS = [
         max_pages: {
           type: 'integer',
           minimum: 1,
-          maximum: 1000,
-          description: 'Your own ceiling on pages, and therefore on credits',
+          maximum: 5000,
+          description: 'Your own ceiling on pages, below the plan cap',
         },
         include: {
           type: 'array',
@@ -823,6 +823,28 @@ export const STATIC_TOOLS = [
         generatedAt: {
           type: 'string',
         },
+        status: {
+          type: 'string',
+        },
+        error: {
+          type: 'string',
+        },
+        blockedRun: {
+          type: 'object',
+          properties: {
+            siteAnalysisId: {
+              type: 'string',
+            },
+            error: {
+              type: 'string',
+            },
+          },
+          required: ['siteAnalysisId', 'error'],
+          additionalProperties: false,
+        },
+        failedPages: {
+          type: 'number',
+        },
         actions: {
           type: 'array',
           items: {
@@ -887,6 +909,172 @@ export const STATIC_TOOLS = [
         },
       },
       required: ['actions'],
+      additionalProperties: false,
+      $schema: 'http://json-schema.org/draft-07/schema#',
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    execution: {
+      taskSupport: 'forbidden',
+    },
+  },
+  {
+    name: 'get_content_ideas',
+    title: 'Read the AI visibility list',
+    description:
+      'Read the AI visibility list of a site: the places of the week where the site is missing from AI answers (articles, platforms, own pages, and threads or topics found by Listen). Each place has a place_key for create_content_plan. Free: does not use a plan. Needs a paid plan and the domain:read scope.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        domain_id: {
+          type: 'string',
+          format: 'uuid',
+          description: 'Domain ID from list_domains',
+        },
+      },
+      required: ['domain_id'],
+      additionalProperties: false,
+      $schema: 'http://json-schema.org/draft-07/schema#',
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    execution: {
+      taskSupport: 'forbidden',
+    },
+  },
+  {
+    name: 'get_content_plan',
+    title: 'Read a content plan',
+    description:
+      'Read one plan of a site by its plan id (from get_content_ideas or create_content_plan). Use it after create_content_plan says the plan is being written. Free: does not use a plan. Needs a paid plan and the domain:read scope.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        domain_id: {
+          type: 'string',
+          format: 'uuid',
+          description: 'Domain ID from list_domains',
+        },
+        plan_id: {
+          type: 'string',
+          format: 'uuid',
+          description: 'The plan ID',
+        },
+      },
+      required: ['domain_id', 'plan_id'],
+      additionalProperties: false,
+      $schema: 'http://json-schema.org/draft-07/schema#',
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    execution: {
+      taskSupport: 'forbidden',
+    },
+  },
+  {
+    name: 'create_content_plan',
+    title: 'Make a content plan',
+    description:
+      'Make a plan for one place of the AI visibility list. Each plan uses 1 of 4 monthly plans for the site. Reply points are ideas: the reply is written by a person or the agent in its own words. Never post a link to the site. Name the brand only when it answers the question. It can take up to 2 minutes: if the plan is not ready in about 24 seconds, this tool says so, and you read the plan later with get_content_plan. Do not call it again for the same place. Needs a paid plan and the content:write permission.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        domain_id: {
+          type: 'string',
+          format: 'uuid',
+          description: 'Domain ID from list_domains',
+        },
+        place_key: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 2100,
+          description: 'The place_key of a place from get_content_ideas',
+        },
+      },
+      required: ['domain_id', 'place_key'],
+      additionalProperties: false,
+      $schema: 'http://json-schema.org/draft-07/schema#',
+    },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
+    execution: {
+      taskSupport: 'forbidden',
+    },
+  },
+  {
+    name: 'update_content_plan',
+    title: 'Mark a content plan done or dismissed',
+    description:
+      'Mark a plan done after the work is live, with the link to it, or dismiss it. A dismissed plan still counts for the month. For a reply, the link is the link of your reply in the thread, not a share link. Each plan uses 1 of 4 monthly plans for the site. Reply points are ideas: the reply is written by a person or the agent in its own words. Never post a link to the site. Name the brand only when it answers the question. Needs the content:write permission.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        domain_id: {
+          type: 'string',
+          format: 'uuid',
+          description: 'Domain ID from list_domains',
+        },
+        plan_id: {
+          type: 'string',
+          format: 'uuid',
+          description: 'The plan ID from create_content_plan',
+        },
+        action: {
+          type: 'string',
+          enum: ['done', 'dismiss'],
+          description: "'done' (with result_url) or 'dismiss'",
+        },
+        result_url: {
+          type: 'string',
+          maxLength: 2100,
+          description: 'For done: the link to the work, or to the reply in the thread',
+        },
+      },
+      required: ['domain_id', 'plan_id', 'action'],
+      additionalProperties: false,
+      $schema: 'http://json-schema.org/draft-07/schema#',
+    },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
+    execution: {
+      taskSupport: 'forbidden',
+    },
+  },
+  {
+    name: 'get_ai_bot_visits',
+    title: 'Read the AI bot visits of a site',
+    description:
+      'Read which AI bots visited a site in the last 28 days, which ones the site refuses, and which pages to fix first. The visits come from Cloudflare. GenReady counts a visit only if the published IP list of the bot or Cloudflare confirms the bot. For a refused bot, give the owner the help link in the answer. Never propose a firewall rule that lets a bot pass by its user agent. Free: does not use a credit. Needs a paid plan and the domain:read scope.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        domain_id: {
+          type: 'string',
+          format: 'uuid',
+          description: 'Domain ID from list_domains',
+        },
+      },
+      required: ['domain_id'],
       additionalProperties: false,
       $schema: 'http://json-schema.org/draft-07/schema#',
     },

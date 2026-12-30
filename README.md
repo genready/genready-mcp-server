@@ -68,13 +68,18 @@ This package forwards to the hosted endpoint, so both options expose the same to
 | `get_findings`        | The fix list for a page or a site, with stable ids.                                           | Free       |
 | `verify_findings`     | Re-check findings against the live site after you deploy a fix (Pro and Agency).              | Free       |
 | `update_finding`      | Record that a finding is fixed, pending, or ignored.                                          | Free       |
-| `get_artifact`        | Generate a `robots.txt`, `llms.txt` or JSON-LD file that fixes a finding.                     | Free       |
-| `start_site_analysis` | Scan a whole site (needs `site:analyze`). Capped at 25 pages over OAuth.                      | 1 per page |
+| `get_artifact`        | Generate a `robots.txt`, `llms.txt` or JSON-LD file that fixes a finding (Pro and Agency).    | Free       |
+| `start_site_analysis` | Scan a whole site, once a week for each site. Pro and Agency (needs `site:analyze`).          | Free       |
 | `get_usage`           | Plan, credits used and remaining.                                                             | Free       |
 | `list_domains`        | Your monitored domains (needs `domain:read`).                                                 | Free       |
 | `get_fix_plan`        | Ranked site-wide fixes from a domain's latest site analysis (needs `domain:read`).            | Free       |
+| `get_content_ideas`   | Places where a site is missing from AI answers. Pro and Agency (needs `domain:read`).         | Free       |
+| `get_content_plan`    | Read one content plan of a site. Pro and Agency (needs `domain:read`).                        | Free       |
+| `create_content_plan` | Make a plan for one place, 4 a month for each site. Pro and Agency (needs `content:write`).   | Free       |
+| `update_content_plan` | Mark a plan done or dismiss it. Pro and Agency (needs `content:write`).                       | Free       |
+| `get_ai_bot_visits`   | AI bots that visited a site or were refused. Pro and Agency (needs `domain:read`).            | Free       |
 
-The fix checklist is included on Pro and Agency plans. On other plans, reports say it is locked.
+The fix list of a page is included on every plan. The table says which tools need a paid plan.
 
 ## Environment variables (stdio)
 
@@ -90,6 +95,6 @@ The fix checklist is included on Pro and Agency plans. On other plans, reports s
 
 ## Support and contributing
 
-- Found a bug or a wrong tool description? [Open an issue](https://github.com/odb366/genready-mcp-server/issues/new). Include the tool name, what you asked, and the error text.
+- Found a bug or a wrong tool description? [Open an issue](https://github.com/genready/genready-mcp-server/issues/new). Include the tool name, what you asked, and the error text.
 - Questions about your account or plan: [genready.ai/support](https://genready.ai/support).
-- This repository is a published copy of the MCP server that lives in the GenReady monorepo. See [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request.
+- This repository is a published copy of the MCP server that lives in the GenReady monorepo. See [CONTRIBUTING.md](https://github.com/genready/genready-mcp-server/blob/main/CONTRIBUTING.md) before you open a pull request.
