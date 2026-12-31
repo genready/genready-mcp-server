@@ -27,4 +27,4 @@ hosted server, so it may take longer than a change to this proxy.
 
 ## Security
 
-Do not post API keys or exploit details in an issue. Email kris@genready.ai.
+Do not post API keys or exploit details in an issue. Email support@genready.ai.
